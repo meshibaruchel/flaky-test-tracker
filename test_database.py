@@ -1,5 +1,4 @@
-from database import get_connection, init_db, save_run, get_results_for_run
-
+from database import get_connection, get_results_for_run, get_run, init_db, save_run
 
 def make_db():
     conn = get_connection(":memory:")
@@ -22,3 +21,15 @@ def test_each_run_gets_its_own_id():
     first = save_run(conn, "aaa", "main", [])
     second = save_run(conn, "bbb", "main", [])
     assert first != second
+
+def test_get_run_returns_run_details():
+    conn = make_db()
+    run_id = save_run(conn, "abc123", "main", [])
+    run = get_run(conn, run_id)
+    assert run["commit_sha"] == "abc123"
+    assert run["branch"] == "main"
+
+
+def test_get_run_returns_none_when_missing():
+    conn = make_db()
+    assert get_run(conn, 999) is None

@@ -47,6 +47,15 @@ def save_run(conn, commit_sha, branch, results):
     conn.commit()
     return run_id
 
+def get_run(conn, run_id):
+    """Return one run (without its results) as a dictionary, or None if missing."""
+    row = conn.execute(
+        "SELECT id, commit_sha, branch, created_at FROM runs WHERE id = ?",
+        (run_id,),
+    ).fetchone()
+    if row is None:
+        return None
+    return dict(row)
 
 def get_results_for_run(conn, run_id):
     """Return the saved results of one run as a list of dictionaries."""
