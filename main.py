@@ -4,7 +4,7 @@ from xml.etree.ElementTree import ParseError
 from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel
 
-from database import get_connection, init_db, save_run
+from database import get_connection, get_results_for_run, get_run, init_db, save_run
 from junit_parser import parse_junit_xml
 
 app = FastAPI(title="Flaky Test Tracker")
@@ -40,3 +40,11 @@ def create_run(upload: RunUpload, conn=Depends(get_db)):
 
     run_id = save_run(conn, upload.commit_sha, upload.branch, results)
     return {"run_id": run_id, "tests_saved": len(results)}
+
+@app.get("/runs/{run_id}")
+def read_run(run_id: int, conn=Depends(get_db)):
+    run = get_run(conn, run_id)
+    if run is None:
+        raise HTTPException(status_code=404, detail="Run not found")
+    run["results"] = get_results_for_run(conn, run_id)
+    return run
