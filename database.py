@@ -64,3 +64,14 @@ def get_results_for_run(conn, run_id):
         (run_id,),
     ).fetchall()
     return [{"name": row["name"], "status": row["status"]} for row in rows]
+
+def get_all_results(conn):
+    """Return every saved test result together with the commit it ran on."""
+    rows = conn.execute(
+        """
+        SELECT t.name AS name, r.commit_sha AS commit_sha, t.status AS status
+        FROM test_results t
+        JOIN runs r ON r.id = t.run_id
+        """
+    ).fetchall()
+    return [dict(row) for row in rows]
