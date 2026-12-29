@@ -46,3 +46,23 @@ def test_upload_and_read_back():
 def test_unknown_run_returns_404():
     response = client.get("/runs/999")
     assert response.status_code == 404
+
+def test_flaky_endpoint_finds_test_that_changed_on_same_commit():
+    passing = (
+        "<testsuites><testsuite>"
+        '<testcase classname="test_a" name="test_one"/>'
+        "</testsuite></testsuites>"
+    )
+    failing = (
+        "<testsuites><testsuite>"
+        '<testcase classname="test_a" name="test_one"><failure message="x"/></testcase>'
+        "</testsuite></testsuites>"
+    )
+    client.post("/runs", json={"commit_sha": "abc123", "junit_xml": passing})
+    client.post("/runs", json={"commit_sha": "abc123", "junit_xml": failing})
+
+    response = client.get("/flaky")
+    assert response.status_code == 200
+    assert response.json() == {
+        "flaky_tests": [{"name": "test_a::test_one", "flaky_commits": 1}]
+    }
